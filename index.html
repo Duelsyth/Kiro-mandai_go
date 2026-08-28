@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Mandai Go</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main id="app">
+    <!-- Basic visual-only login -->
+    <section id="login-screen" class="screen login-screen">
+      <div class="login-art" aria-hidden="true">
+        <span>🦧</span><span>🦜</span><span>🐅</span>
+      </div>
+      <div class="login-card">
+        <div class="app-mark">🐾</div>
+        <p class="eyebrow">Welcome to</p>
+        <h1>Mandai Go</h1>
+        <p class="screen-copy">Your wildlife adventure starts here.</p>
+        <form id="login-form" class="login-form">
+          <label>
+            Name
+            <input id="login-name" type="text" placeholder="Explorer name" autocomplete="name" />
+          </label>
+          <label>
+            Password
+            <input type="password" placeholder="••••••••" autocomplete="current-password" />
+          </label>
+          <button type="submit" class="btn-main">Start exploring</button>
+        </form>
+        <p class="login-note">Demo login — any details will work</p>
+      </div>
+    </section>
+
+    <!-- Avatar home -->
+    <section id="home-screen" class="screen home-screen hidden">
+      <header class="simple-header">
+        <div>
+          <p class="eyebrow">Good day,</p>
+          <h2 id="home-name">Explorer</h2>
+        </div>
+        <span class="mini-mark">🐾</span>
+      </header>
+
+      <div class="home-content">
+        <div class="avatar-halo">
+          <div class="avatar" aria-label="Guest avatar">🧑🏽‍🌾</div>
+        </div>
+        <h1>Ready for an adventure?</h1>
+        <p>Choose Walk to explore a Mandai park and discover nearby animals.</p>
+        <div class="home-progress">
+          <span>Wildlife discovered</span>
+          <strong><span id="home-discovered-count">0</span> / <span id="home-total-count">0</span></strong>
+        </div>
+      </div>
+
+      <nav class="home-nav" aria-label="Main navigation">
+        <button id="home-walk" class="home-nav-btn active">
+          <span>🚶</span><strong>Walk</strong>
+        </button>
+        <button id="home-profile" class="home-nav-btn">
+          <span>👤</span><strong>Profile</strong>
+        </button>
+      </nav>
+    </section>
+
+    <!-- Mandai sector selection -->
+    <section id="parks-screen" class="screen parks-screen hidden">
+      <header class="page-header">
+        <button id="parks-back" class="icon-btn" aria-label="Back to home">‹</button>
+        <div>
+          <p class="eyebrow">Choose your walk</p>
+          <h2>Mandai Wildlife Parks</h2>
+        </div>
+      </header>
+      <div class="parks-intro">
+        <h1>Where will you explore?</h1>
+        <p>Select a park to open its dedicated trail map.</p>
+      </div>
+      <div id="park-grid" class="park-grid"></div>
+    </section>
+
+    <!-- Restricted park map -->
+    <section id="map-screen" class="screen map-screen hidden">
+      <header id="topbar">
+        <button id="map-back" class="map-back" aria-label="Back to park selection">‹</button>
+        <div class="map-title-wrap">
+          <span id="map-park-icon">🐾</span>
+          <div>
+            <small>Exploring</small>
+            <strong id="map-park-name">Singapore Zoo</strong>
+          </div>
+        </div>
+        <button id="btn-journal" class="score" aria-label="Open wildlife journal">
+          <span>📸</span>
+          <span id="discovered-count">0</span>/<span id="total-count">0</span>
+        </button>
+      </header>
+
+      <div id="map"></div>
+
+      <div id="nearby-banner" class="hidden">
+        <span id="nearby-text">A wild animal is nearby!</span>
+      </div>
+
+      <nav id="bottombar">
+        <button id="btn-parks" class="nav-btn">
+          <span class="nav-icon">🗺️</span><span class="nav-label">Parks</span>
+        </button>
+        <button id="btn-recenter" class="nav-btn primary">
+          <span class="nav-icon">🎯</span><span class="nav-label">Recenter</span>
+        </button>
+        <button id="btn-demo" class="nav-btn">
+          <span class="nav-icon">🚶</span><span class="nav-label">Demo Walk</span>
+        </button>
+      </nav>
+    </section>
+
+    <!-- Animal encounter -->
+    <div id="encounter" class="modal hidden">
+      <div class="modal-card encounter-card">
+        <div class="encounter-emoji" id="encounter-emoji">🦁</div>
+        <h2 id="encounter-name">Animal</h2>
+        <p class="encounter-sci" id="encounter-sci"></p>
+        <p class="encounter-fact" id="encounter-fact"></p>
+        <button id="encounter-catch" class="btn-catch">Discover! ✨</button>
+
+        <div id="ai-tabs" class="ai-tabs hidden">
+          <button class="ai-tab active" data-tab="fact">✨ New fact</button>
+          <button class="ai-tab" data-tab="quiz">🧠 Quiz</button>
+          <button class="ai-tab" data-tab="chat">💬 Chat</button>
+        </div>
+
+        <div id="quiz-panel" class="ai-panel hidden">
+          <p id="quiz-question" class="quiz-question"></p>
+          <div id="quiz-options" class="quiz-options"></div>
+          <p id="quiz-explanation" class="quiz-explanation hidden"></p>
+          <button id="quiz-next" class="btn-secondary hidden">Another question</button>
+        </div>
+
+        <div id="chat-panel" class="ai-panel hidden">
+          <div id="chat-log" class="chat-log"></div>
+          <form id="chat-form" class="chat-form">
+            <input id="chat-input" type="text" placeholder="Ask me anything…" autocomplete="off" />
+            <button type="submit" class="chat-send" aria-label="Send">➤</button>
+          </form>
+        </div>
+        <button id="encounter-close" class="btn-close">Close</button>
+      </div>
+    </div>
+
+    <!-- Selected park journal -->
+    <div id="journal" class="modal hidden">
+      <div class="modal-card journal-card">
+        <div class="journal-head">
+          <div>
+            <p class="eyebrow">Current park</p>
+            <h2>Wildlife Journal</h2>
+          </div>
+          <button id="journal-close" class="btn-x">✕</button>
+        </div>
+        <div id="journal-grid" class="journal-grid"></div>
+      </div>
+    </div>
+
+    <div id="toast" class="toast hidden"></div>
+  </main>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="animals.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

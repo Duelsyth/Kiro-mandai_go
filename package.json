@@ -1,0 +1,21 @@
+{
+  "name": "mandai-go",
+  "version": "0.2.0",
+  "description": "A Pokemon-Go-style AI guest experience for Mandai Wildlife Parks, powered by Amazon Bedrock.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "mock": "cross-env USE_MOCK=1 node server.js",
+    "dev": "node server.js"
+  },
+  "dependencies": {
+    "@aws-sdk/client-bedrock-runtime": "^3.632.0",
+    "express": "^4.19.2"
+  },
+  "devDependencies": {
+    "cross-env": "^7.0.3"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
