@@ -118,36 +118,44 @@
       </nav>
     </section>
 
-    <!-- Animal encounter -->
+    <!-- Animal encounter: discovery first, then one guest-initiated conversation -->
     <div id="encounter" class="modal hidden">
       <div class="modal-card encounter-card">
-        <div class="encounter-emoji" id="encounter-emoji">🦁</div>
-        <h2 id="encounter-name">Animal</h2>
-        <p class="encounter-sci" id="encounter-sci"></p>
-        <p class="encounter-fact" id="encounter-fact"></p>
-        <button id="encounter-catch" class="btn-catch">Discover! ✨</button>
-
-        <div id="ai-tabs" class="ai-tabs hidden">
-          <button class="ai-tab active" data-tab="fact">✨ New fact</button>
-          <button class="ai-tab" data-tab="quiz">🧠 Quiz</button>
-          <button class="ai-tab" data-tab="chat">💬 Chat</button>
+        <div id="encounter-preview" class="encounter-preview">
+          <div class="encounter-emoji" id="encounter-emoji">🦁</div>
+          <h2 id="encounter-name">Animal</h2>
+          <p class="encounter-sci" id="encounter-sci"></p>
+          <p class="encounter-fact" id="encounter-fact"></p>
+          <button id="encounter-catch" class="btn-catch">Discover! ✨</button>
         </div>
 
-        <div id="quiz-panel" class="ai-panel hidden">
-          <p id="quiz-question" class="quiz-question"></p>
-          <div id="quiz-options" class="quiz-options"></div>
-          <p id="quiz-explanation" class="quiz-explanation hidden"></p>
-          <button id="quiz-next" class="btn-secondary hidden">Another question</button>
-        </div>
-
-        <div id="chat-panel" class="ai-panel hidden">
-          <div id="chat-log" class="chat-log"></div>
-          <form id="chat-form" class="chat-form">
-            <input id="chat-input" type="text" placeholder="Ask me anything…" autocomplete="off" />
-            <button type="submit" class="chat-send" aria-label="Send">➤</button>
+        <section id="chat-panel" class="persona-chat hidden" aria-label="Animal conversation">
+          <header class="chat-channel">
+            <span class="chat-avatar" data-chat-avatar aria-hidden="true"></span>
+            <span class="chat-identity">
+              <strong data-chat-name></strong>
+              <small data-chat-presence></small>
+            </span>
+            <span class="chat-safety" title="Replies are grounded in the animal catalog">✓</span>
+          </header>
+          <div class="chat-wallpaper">
+            <div class="chat-day">Today</div>
+            <div class="chat-empty" data-chat-empty></div>
+            <div class="chat-log" data-chat-list role="log" aria-live="polite"></div>
+            <div class="chat-status" data-chat-status role="status" aria-live="polite"></div>
+          </div>
+          <form class="chat-form" data-chat-form>
+            <input
+              data-chat-input
+              type="text"
+              placeholder="Message this animal…"
+              aria-label="Message this animal"
+              autocomplete="off"
+            />
+            <button data-chat-send type="submit" class="chat-send" aria-label="Send message">➤</button>
           </form>
-        </div>
-        <button id="encounter-close" class="btn-close">Close</button>
+        </section>
+        <button id="encounter-close" class="btn-close">Back to trail</button>
       </div>
     </div>
 
@@ -170,6 +178,9 @@
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="animals.js"></script>
+  <script src="lib/message-validation.js"></script>
+  <script src="lib/conversation-state.js"></script>
+  <script src="lib/conversation-ui.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

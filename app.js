@@ -15,22 +15,13 @@ let watchId = null;
 let demoTimer = null;
 let nearestOpenId = null;
 let currentAnimal = null;
-let chatHistory = [];
+let conversationUI = null;
 let toastTimer = null;
-
-const guestProfile = readProfile();
-
-function readProfile() {
-  const params = new URLSearchParams(location.search);
-  return {
-    ageGroup: params.get("age") || "family",
-    interest: params.get("interest") || ""
-  };
-}
 
 function init() {
   renderParkCards();
   updateHomeProgress();
+  setupConversation();
   wireControls();
 }
 
@@ -273,31 +264,41 @@ function checkProximity(lat, lng) {
 // ---------------------------------------------------------------------------
 // Encounter and AI features
 // ---------------------------------------------------------------------------
+function setupConversation() {
+  conversationUI = MandaiConversationUI.createConversationUI({
+    root: document.getElementById("chat-panel"),
+    postChat: (request) => postJSON("/api/chat", request)
+  });
+}
+
+function showConversation(animal) {
+  document.getElementById("encounter-preview").classList.add("hidden");
+  document.getElementById("chat-panel").classList.remove("hidden");
+  document.querySelector(".encounter-card").classList.add("conversation-active");
+  conversationUI.open(animal);
+  requestAnimationFrame(() => document.querySelector("[data-chat-input]").focus());
+}
+
 function openEncounter(animal) {
   currentAnimal = animal;
-  chatHistory = [];
-  document.getElementById("chat-log").innerHTML = "";
   document.getElementById("encounter-emoji").textContent = animal.emoji;
   document.getElementById("encounter-name").textContent = animal.name;
   document.getElementById("encounter-sci").textContent = `${animal.sci} · ${animal.park}`;
   document.getElementById("encounter-fact").textContent = animal.fact;
 
-  hideAiPanels();
-  document.getElementById("quiz-explanation").classList.add("hidden");
-  document.getElementById("quiz-next").classList.add("hidden");
-
+  const preview = document.getElementById("encounter-preview");
+  const chatPanel = document.getElementById("chat-panel");
   const catchButton = document.getElementById("encounter-catch");
-  const aiTabs = document.getElementById("ai-tabs");
+  document.querySelector(".encounter-card").classList.remove("conversation-active");
 
   if (discovered.has(animal.id)) {
-    catchButton.classList.add("hidden");
-    aiTabs.classList.remove("hidden");
-    selectTab("fact");
+    showConversation(animal);
   } else {
+    preview.classList.remove("hidden");
+    chatPanel.classList.add("hidden");
     catchButton.textContent = "Discover! ✨";
     catchButton.classList.remove("hidden");
     catchButton.onclick = () => discover(animal);
-    aiTabs.classList.add("hidden");
   }
 
   document.getElementById("encounter").classList.remove("hidden");
@@ -311,9 +312,7 @@ function discover(animal) {
   updateHomeProgress();
   toast(`${animal.emoji} ${animal.name} added to your journal!`);
   document.getElementById("nearby-banner").classList.add("hidden");
-  document.getElementById("encounter-catch").classList.add("hidden");
-  document.getElementById("ai-tabs").classList.remove("hidden");
-  selectTab("fact");
+  showConversation(animal);
 }
 
 function closeEncounter() {
@@ -325,115 +324,6 @@ function isModalOpen() {
     !document.getElementById("journal").classList.contains("hidden");
 }
 
-function selectTab(tab) {
-  document.querySelectorAll(".ai-tab").forEach((button) => {
-    button.classList.toggle("active", button.dataset.tab === tab);
-  });
-  hideAiPanels();
-
-  if (tab === "fact") {
-    loadFact(currentAnimal);
-  } else if (tab === "quiz") {
-    document.getElementById("quiz-panel").classList.remove("hidden");
-    loadQuiz(currentAnimal);
-  } else if (tab === "chat") {
-    document.getElementById("chat-panel").classList.remove("hidden");
-    if (!chatHistory.length) {
-      addChatBubble("animal", `Hi! I'm a ${currentAnimal.name}. Ask me anything about my life at Mandai! 🐾`);
-    }
-    document.getElementById("chat-input").focus();
-  }
-}
-
-function hideAiPanels() {
-  document.getElementById("quiz-panel").classList.add("hidden");
-  document.getElementById("chat-panel").classList.add("hidden");
-}
-
-async function loadFact(animal) {
-  const fact = document.getElementById("encounter-fact");
-  fact.innerHTML = '<span class="ai-loading">Fetching a fresh fact… ✨</span>';
-  try {
-    const data = await postJSON("/api/fact", { animal, profile: guestProfile });
-    fact.innerHTML = `${escapeHtml(data.fact)}<div class="fact-source">${
-      data.source === "bedrock" ? "AI-personalised" : "sample fact"
-    }</div>`;
-  } catch {
-    fact.textContent = animal.fact;
-  }
-}
-
-async function loadQuiz(animal) {
-  const question = document.getElementById("quiz-question");
-  const options = document.getElementById("quiz-options");
-  const explanation = document.getElementById("quiz-explanation");
-  const next = document.getElementById("quiz-next");
-
-  question.innerHTML = '<span class="ai-loading">Thinking of a question… 🧠</span>';
-  options.innerHTML = "";
-  explanation.classList.add("hidden");
-  next.classList.add("hidden");
-
-  try {
-    const quiz = await postJSON("/api/quiz", { animal, profile: guestProfile });
-    question.textContent = quiz.question;
-    quiz.options.forEach((option, index) => {
-      const button = document.createElement("button");
-      button.className = "quiz-opt";
-      button.textContent = option;
-      button.onclick = () => answerQuiz(index, quiz, options, explanation, next);
-      options.appendChild(button);
-    });
-  } catch {
-    question.textContent = "Couldn't load a quiz right now.";
-  }
-}
-
-function answerQuiz(chosen, quiz, options, explanation, next) {
-  [...options.querySelectorAll(".quiz-opt")].forEach((button, index) => {
-    button.disabled = true;
-    if (index === quiz.answerIndex) button.classList.add("correct");
-    if (index === chosen && chosen !== quiz.answerIndex) button.classList.add("wrong");
-  });
-  explanation.textContent =
-    `${chosen === quiz.answerIndex ? "Correct!" : "Good try!"} ${quiz.explanation || ""}`;
-  explanation.classList.remove("hidden");
-  next.classList.remove("hidden");
-  next.onclick = () => loadQuiz(currentAnimal);
-}
-
-function addChatBubble(role, text) {
-  const log = document.getElementById("chat-log");
-  const bubble = document.createElement("div");
-  bubble.className = `chat-bubble ${role === "user" ? "user" : "animal"}`;
-  bubble.textContent = text;
-  log.appendChild(bubble);
-  log.scrollTop = log.scrollHeight;
-  return bubble;
-}
-
-async function sendChat(message) {
-  addChatBubble("user", message);
-  chatHistory.push({ role: "user", text: message });
-  const typing = addChatBubble("animal", `${currentAnimal.name} is thinking…`);
-  typing.classList.add("typing");
-
-  try {
-    const data = await postJSON("/api/chat", {
-      animal: currentAnimal,
-      message,
-      history: chatHistory,
-      profile: guestProfile
-    });
-    typing.remove();
-    addChatBubble("animal", data.reply);
-    chatHistory.push({ role: "animal", text: data.reply });
-  } catch {
-    typing.remove();
-    addChatBubble("animal", "Sorry, I dozed off for a second. Ask me again?");
-  }
-}
-
 async function postJSON(url, body) {
   const response = await fetch(url, {
     method: "POST",
@@ -442,12 +332,6 @@ async function postJSON(url, body) {
   });
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
   return response.json();
-}
-
-function escapeHtml(value) {
-  return String(value).replace(/[&<>"']/g, (character) =>
-    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character]
-  );
 }
 
 // ---------------------------------------------------------------------------
@@ -557,19 +441,6 @@ function wireControls() {
   document.getElementById("btn-journal").onclick = openJournal;
   document.getElementById("encounter-close").onclick = closeEncounter;
   document.getElementById("journal-close").onclick = closeJournal;
-
-  document.querySelectorAll(".ai-tab").forEach((button) => {
-    button.onclick = () => selectTab(button.dataset.tab);
-  });
-
-  document.getElementById("chat-form").addEventListener("submit", (event) => {
-    event.preventDefault();
-    const input = document.getElementById("chat-input");
-    const message = input.value.trim();
-    if (!message) return;
-    input.value = "";
-    sendChat(message);
-  });
 }
 
 function loadDiscovered() {
